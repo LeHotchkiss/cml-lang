@@ -5,7 +5,7 @@
 int main() {
     using namespace cml;
 
-    const char* cmlPath = "./cdf_test_source.cml";
+    const char* cmlPath = "./cml_lang.cml";
 
     CTextParser parser;
 
@@ -29,7 +29,7 @@ int main() {
         return 2;
     }
 
-    EBinaryError code2 = WriteBinary("cdftest.cdf", root, 0);
+    EBinaryError code2 = WriteBinary("cdftest.cdf", root, 9);
     printf("write code %d\n", code2);
 
     if(code2 != EBinaryError::Ok) {

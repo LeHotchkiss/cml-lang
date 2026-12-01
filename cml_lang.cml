@@ -74,7 +74,7 @@ targets {
         source [
             "src/alloc.cpp"         "src/cdf_parser.cpp"
             "src/cml_parser.cpp"    "src/compress_reader.cpp"
-            "src/object_model.cpp"
+            "src/object_model.cpp"  "src/misc.cpp"
         ]
 
         lib [
@@ -93,8 +93,7 @@ targets {
 
     main_debug {
         concat "targets.main"
-
-        cc_args ["-g3"]
+        cc_args ["-g3" "-fsanitize=address" "-fno-omit-frame-pointer"]
     }
 
     shared {
@@ -119,7 +118,9 @@ targets {
         ]
 
         source [
-            "src/*.cpp"
+            "src/alloc.cpp"         "src/cdf_parser.cpp"
+            "src/cml_parser.cpp"    "src/compress_reader.cpp"
+            "src/object_model.cpp"  "src/misc.cpp"
         ]
 
         cc_args [ "-O2" ]
@@ -203,7 +204,8 @@ targets {
 
         link ["libcml.a" "libhotch.a" "libz.a"]
 
-        cc_args ["-g3"]
+        cc_args ["-g3" "-fsanitize=address" "-fno-omit-frame-pointer"]
+        ld_args ["-fsanitize=address" "-fno-omit-frame-pointer"]
 
         out "cdftest"
     }

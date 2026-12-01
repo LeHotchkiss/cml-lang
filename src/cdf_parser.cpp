@@ -1,8 +1,12 @@
 #include "CML.h"
 
 #include "hlib/New.h"
+#include "hlib/Filesystem.h"
 
 namespace cml {
+    hlib::IFile* OpenZipped(const char* sPath, int modes, int compression, int& error);
+    EBinaryError ReadObjectHeader(hlib::IFile* pStream, SObjectInfo& header, string_t& name);
+
     void CBinaryParser::Reset() {
         if(m_file != NULL) {
             hlib::FileClose(m_file);
@@ -15,8 +19,68 @@ namespace cml {
         }
     }
 
+    CObject CBinaryParser::Root() {
+        return m_root;
+    }
+
     EBinaryError CBinaryParser::Parse(const char* sPath) {
-        
+        using namespace hlib;
+
+        this->Reset();
+
+        int zlib_code = 0;
+        IFile* fp = OpenZipped(sPath, EFileMode::Read, 0, zlib_code);
+
+        if(fp == NULL) {
+            FileClose(fp);
+            return EBinaryError::NoFile;
+        }
+
+        if(zlib_code != 0) {
+            FileClose(fp);
+            return EBinaryError::CompressionError;
+        }
+
+        size_t bytes = fp->Read(&m_header, sizeof(m_header));
+        if(bytes != sizeof(m_header)) {
+            FileClose(fp);
+            return EBinaryError::UnexpectedEOF;
+        }
+
+        if(m_header.formatNum != CDF_MAGIC_NUMBER) {
+            FileClose(fp);
+            return EBinaryError::MagicNumberMismatch;
+        }
+
+        if(m_header.version.major != CDF_VERSION_MAJOR) {
+            FileClose(fp);
+            return EBinaryError::VersionMismatch;
+        }
+
+        m_root = CreateObject(EObjectClass::Object);
+        if(m_root == NIL) {
+            FileClose(fp);
+            return EBinaryError::AllocFailure;
+        }
+
+        SObjectInfo rootInfo;
+        string_t rootName;
+
+        EBinaryError code = ReadObjectHeader(fp, rootInfo, rootName);
+        if(code != EBinaryError::Ok) {
+            FileClose(fp);
+            return code;
+        }
+
+        code = m_root.Deserialize(fp, rootInfo);
+        if(code != EBinaryError::Ok) {
+            FileClose(fp);
+            return code;
+        }
+
+        FileClose(fp);
+
+        return EBinaryError::Ok;
     }
 
     CBinaryParser::~CBinaryParser() {
@@ -24,26 +88,20 @@ namespace cml {
     }
 }
 
-#include "compress_reader.h"
-
 using namespace hlib;
 
 namespace cml {
-    IFile* OpenZipped(const char* sPath, int compression) {
-        return hlib::FileOpen(sPath, hlib::EFileMode::Write);
+    EBinaryError WriteBinary(const char* sPath, CObject pObj, int compression) {
+        int result = 0;
+        IFile* fp = OpenZipped(sPath, EFileMode::Write, compression, result);
 
-        CZippedFile* file = hlib::New<CZippedFile, cml_alloc_t, &cml::g_defaultAlloc>(compression);
-
-        if(!file->Open(sPath, hlib::EFileMode::Write)) {
-            hlib::Delete<CZippedFile, cml_alloc_t, &cml::g_defaultAlloc>(file);
-            return NULL;
+        if(fp == NULL) {
+            return EBinaryError::NoFile;
         }
 
-        return (hlib::IFile*)file;
-    }
-
-    EBinaryError WriteBinary(const char* sPath, CObject pObj, int compression) {
-        IFile* fp = OpenZipped(sPath, compression);
+        if(result != 0) {
+            return EBinaryError::CompressionError;
+        }
 
         SCDFHead header;
             header.formatNum        = CDF_MAGIC_NUMBER;
@@ -55,13 +113,15 @@ namespace cml {
             FileClose(fp);
             return EBinaryError::WriteError;
         }
-
+        
         EBinaryError code = pObj.Serialize(fp, NULL);
 
         if(code != EBinaryError::Ok) {
             FileClose(fp);
             return code;
         }
+
+        FileClose(fp);
 
         return EBinaryError::Ok;
     }

@@ -192,7 +192,7 @@ namespace cml {
     /*
         Write a CDF file with pObj being the root
     */
-    EBinaryError WriteBinary(const char* sPath, CObject pObj, int compression = 0);
+    EBinaryError WriteBinary(const char* sPath, CObject pObj, int iCompression = 0);
 }
 
 #endif

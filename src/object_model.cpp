@@ -24,8 +24,10 @@ namespace cml {
             return EBinaryError::BadType;
         }
         
-        name.Resize(header.data.nameLength);
-        TryRead(name.Pointer(), name.Length());
+        if(header.data.nameLength > 0) {
+            name.Resize(header.data.nameLength);
+            TryRead(name.Pointer(), name.Length());
+        }
 
         return EBinaryError::Ok;
     }
@@ -258,10 +260,36 @@ namespace cml {
 
     EBinaryError CIntObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
         if(info.data.type != (uint32_t)EObjectClass::Integer) { return EBinaryError::TypeMismatch; }
-        if(info.length > this->Size()) { return EBinaryError::NumberTooBig; }
 
-        m_iData = 0;
-        TryRead(&m_iData, info.length);
+        switch(info.length) {
+            case 2: {           // short
+                int16_t data = 0;
+                TryRead(&data, sizeof(data));
+                m_iData = (int_t)data;
+                break;
+            }
+
+            case 4: {           // int
+                int32_t data = 0;
+                TryRead(&data, sizeof(data));
+                m_iData = (int_t)data;
+                break;
+            }
+
+            case 8: {           // long
+                int64_t data = 0;
+                TryRead(&data, sizeof(data));
+                m_iData = (int_t)data;
+                break;
+            }
+
+            default: {
+                uint8_t buffer[32];
+                TryRead(buffer, (info.length > sizeof(buffer)) ? sizeof(buffer) : info.length);
+                memcpy(&m_iData, buffer, sizeof(m_iData));
+                break;
+            }
+        }
 
         return EBinaryError::Ok;
     }
@@ -438,10 +466,38 @@ namespace cml {
 
     EBinaryError CFloatObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
         if(info.data.type != (uint32_t)EObjectClass::Float) { return EBinaryError::TypeMismatch; }
-        if(info.length > this->Size()) { return EBinaryError::NumberTooBig; }
+        
+        if(info.data.type != (uint32_t)EObjectClass::Integer) { return EBinaryError::TypeMismatch; }
 
-        m_fData = 0.0f;
-        TryRead(&m_fData, info.length);
+        switch(info.length) {
+            case 4: {           // float
+                float data = 0;
+                TryRead(&data, sizeof(data));
+                m_fData = (float_t)data;
+                break;
+            }
+
+            case 8: {           // double
+                double data = 0;
+                TryRead(&data, sizeof(data));
+                m_fData = (float_t)data;
+                break;
+            }
+
+            case 16: {          // long double
+                long double data = 0;
+                TryRead(&data, sizeof(data));
+                m_fData = (float_t)data;
+                break;
+            }
+
+            default: {
+                uint8_t buffer[32];
+                TryRead(buffer, (info.length > sizeof(buffer)) ? sizeof(buffer) : info.length);
+                memcpy(&m_fData, buffer, sizeof(m_fData));
+                break;
+            }
+        }
 
         return EBinaryError::Ok;
     }
@@ -593,21 +649,27 @@ namespace cml {
     size_t CArrayObject::Size() const {
         if(m_pData.Length() == 0) { return 0; }
 
-        const size_t iUnit = m_pData[0]->Size();
-        return m_pData.Length() * iUnit;
+        size_t bytes = 0;
+        for(size_t i = 0; i < m_pData.Length(); i++) {
+            bytes = bytes + m_pData[i]->Size();
+        }
+
+        return bytes;
     }
 
     CArrayObject::~CArrayObject() {
         for(size_t i = 0; i < m_pData.Length(); i++) {
             DeleteObject(m_pData[i]);
         }
+
+        m_pData.Clear();
     }
 
     EBinaryError CArrayObject::Serialize(IFile* pStream, string_t* name) const {
         SObjectInfo info;
-            info.data.type          = (uint64_t)EObjectClass::String;
+            info.data.type          = (uint64_t)EObjectClass::Array;
             info.data.nameLength    = name ? name->Length() : 0;
-            info.length             = this->Size();
+            info.length             = this->Length();
     
         TryWrite(&info, sizeof(info));
 
@@ -740,13 +802,15 @@ namespace cml {
         for(size_t i = 0; i < m_dTable.Length(); i++) {
             DeleteObject(m_dTable.Index(i));
         }
+
+        m_dTable.Clear();
     }
 
     EBinaryError CDictObject::Serialize(IFile* pStream, string_t* name) const {
         SObjectInfo info;
             info.data.type          = (uint64_t)EObjectClass::Object;
             info.data.nameLength    = name ? name->Length() : 0;
-            info.length             = m_dTable.Length(); 
+            info.length             = this->Length(); 
 
         TryWrite(&info, sizeof(info));
 
@@ -767,7 +831,7 @@ namespace cml {
     }
 
     EBinaryError CDictObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
-        if(info.data.type != (uint32_t)EObjectClass::Object) { return EBinaryError::TypeMismatch; }
+        if(info.data.type != (uint64_t)EObjectClass::Object) { return EBinaryError::TypeMismatch; }
 
         for(size_t i = 0; i < m_dTable.Length(); i++) {
             DeleteObject(m_dTable.Index(i));
@@ -785,7 +849,7 @@ namespace cml {
                 return code;
             }
             
-            CObject child = CreateObject((EObjectClass)info.data.type);
+            CObject child = CreateObject((EObjectClass)childInfo.data.type);
             if(child == NIL) {
                 DeleteObject(child);
                 return EBinaryError::AllocFailure;

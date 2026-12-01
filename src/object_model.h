@@ -40,8 +40,8 @@ namespace cml {
     
     struct SObjectInfo {
         struct {
-            uint64_t type       : 8;
-            uint64_t nameLength : 56;
+            uint64_t type;
+            uint64_t nameLength;
         } data;
 
         uint64_t length;

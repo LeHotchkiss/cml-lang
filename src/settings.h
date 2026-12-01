@@ -5,6 +5,7 @@
 #include "hlib/Array.h"
 #include "hlib/Table.h"
 #include "hlib/Stack.h"
+#include "hlib/Filesystem.h"
 
 namespace cml {
     /*
@@ -12,6 +13,15 @@ namespace cml {
     */
     using cml_alloc_t = hlib::CDefaultAllocator;
     extern cml_alloc_t g_defaultAlloc;
+
+    /*
+        A function for cml to use when opening files
+        Must cleanup and return NULL if failed
+    */
+    typedef hlib::IFile* (*cml_openfile_t)(const char*, int);
+    extern cml_openfile_t g_fpFileOpen;
+
+    void SetFileCallback(cml_openfile_t);
 
     /*
         NOTE:
@@ -84,6 +94,7 @@ namespace cml {
         TypeMismatch,           // Type mismatch
         WriteError,             // Something went wrong with writing data
         NumberTooBig,           // Number in the binary is bigger than the runtime
+        CompressionError,       // Error with the zlib compression stuff
     };
 }
 

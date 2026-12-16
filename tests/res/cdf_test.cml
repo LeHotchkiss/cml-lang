@@ -1,10 +1,13 @@
 version 100
 
 numb 5
+fnumb 3.141596
 
 array [
     1
     "string"
+    
+    {}
 ]
 
 bibnary &"cmltest"

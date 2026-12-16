@@ -39,7 +39,7 @@ int main() {
     CBinaryParser parser2;
 
     code2 = parser2.Parse("cdftest_out.cdf");
-    printf("\n\n\nread code %d\n", code2);
+    printf("\n\n\nread code %s\n", cml::StringError(code2));
 
     if(code2 != EBinaryError::Ok) {
         return 4;

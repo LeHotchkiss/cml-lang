@@ -283,7 +283,7 @@ namespace cml {
                 break;
             }
 
-            default: {
+            default: {			// ~something~
                 uint8_t buffer[32];
                 TryRead(buffer, (info.length > sizeof(buffer)) ? sizeof(buffer) : info.length);
                 memcpy(&m_iData, buffer, sizeof(m_iData));
@@ -464,8 +464,6 @@ namespace cml {
 
     EBinaryError CFloatObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
         if(info.data.type != (uint32_t)EObjectClass::Float) { return EBinaryError::TypeMismatch; }
-        
-        if(info.data.type != (uint32_t)EObjectClass::Integer) { return EBinaryError::TypeMismatch; }
 
         switch(info.length) {
             case 4: {           // float
@@ -489,7 +487,7 @@ namespace cml {
                 break;
             }
 
-            default: {
+            default: {			// ~something~
                 uint8_t buffer[32];
                 TryRead(buffer, (info.length > sizeof(buffer)) ? sizeof(buffer) : info.length);
                 memcpy(&m_fData, buffer, sizeof(m_fData));
@@ -795,7 +793,7 @@ namespace cml {
 
         return iLen;
     }
-
+	
     CDictObject::~CDictObject() {
         for(size_t i = 0; i < m_dTable.Length(); i++) {
             DeleteObject(m_dTable.Index(i));
@@ -827,7 +825,7 @@ namespace cml {
 
         return EBinaryError::Ok;
     }
-
+	
     EBinaryError CDictObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
         if(info.data.type != (uint64_t)EObjectClass::Object) { return EBinaryError::TypeMismatch; }
 
@@ -1059,12 +1057,9 @@ namespace cml {
 
     #define IS_SPACE_CHAR(c) ((c) == ' ' || (c) == '\t' || (c) == '\n' || (c) == '\r')
 
-    CPathAccess AccessObject(CObject pObj, const char* sPath) {
-        CObject obj = pObj;
+    CPathAccess AccessObject(CObject obj, const char* p) {
         array_t<char> name;
-
-        const char* p = sPath;
-
+		
         if (*p == '\0') {
             return CPathAccess(cml::NIL, EPathError::BadPath);
         }

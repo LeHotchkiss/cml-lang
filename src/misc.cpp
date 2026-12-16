@@ -17,6 +17,11 @@ namespace cml {
 	}
 }
 
+#define _arrlen(_ar) ( sizeof(_ar) / sizeof(*_ar) )
+#define _stringify(_x) #_x
+#define _message(_en, _ar) "+++ ENUM '" _stringify(_en) "' IS DESYNCED WITH '" _stringify(_ar) "' +++"
+#define check_enum(_ar, _en) static_assert( _arrlen(_ar) >= (size_t)(_en::LAST), _message(_en, _ar))
+
 namespace cml {
 	static const char* g_aErrorTexts[] = {
         "Ok",
@@ -48,6 +53,7 @@ namespace cml {
         "Referenced file size exceeds the limit",
         "Allocation failure"
     };
+    check_enum(g_aErrorTexts, ETextError);
 
     static const char* g_aPathErrorTexts[] = {
         "Ok",
@@ -58,6 +64,7 @@ namespace cml {
         "Bad name separator",
         "Bad path syntax"
     };
+    check_enum(g_aPathErrorTexts, EPathError);
 
     static const char* g_aClassNames[] = {
         "NIL",
@@ -68,6 +75,7 @@ namespace cml {
         "Float",
         "String"
     };
+    check_enum(g_aClassNames, EObjectClass);
     
     static const char* g_aBinaryErrorNames[] = {
         "Ok",
@@ -84,6 +92,7 @@ namespace cml {
         "File`s number bit width is too big",
         "Compression error"
 	};
+	check_enum(g_aBinaryErrorNames, EBinaryError);
 
     const char* StringError(ETextError iType) {
         return g_aErrorTexts[(size_t)iType];
@@ -98,6 +107,6 @@ namespace cml {
     }
     
     const char* StringError(EBinaryError iClass) {
-		return g_aClassNames[(size_t)iClass];
+		return g_aBinaryErrorNames[(size_t)iClass];
 	}
 }

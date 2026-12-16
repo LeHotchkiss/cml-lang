@@ -86,7 +86,9 @@ namespace cml {
         StackOverflow,          // Stack depth exceeded
         StackUnderflow,         // Attempt to pop an empty stack
         RefHugeFile,            // The referenced file exceeds le limit
-        AllocFailure            // Failed to allocate a new object
+        AllocFailure,           // Failed to allocate a new object
+        
+        LAST
     };
 
     enum class EBinaryError : uint32_t {
@@ -103,6 +105,8 @@ namespace cml {
         WriteError,             // Something went wrong with writing data
         NumberTooBig,           // Number in the binary is bigger than the runtime
         CompressionError,       // Error with the zlib compression stuff
+        
+        LAST
     };
     
     enum class EObjectClass {
@@ -115,6 +119,7 @@ namespace cml {
         String,
 
         LAST        // obviously, this entry must remain the last one
+					// it is used for sanity checks during CDF parsing
     };
 
     enum class EPathError : uint32_t {
@@ -125,7 +130,9 @@ namespace cml {
         ArrayAccess,            // Accessing an array with '.'
         BadIndex,               // NaN or float is used as index
         BadSeparator,           // Something except '.' is used as a separator
-        BadPath
+        BadPath,
+        
+        LAST
     };
 }
 

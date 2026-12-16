@@ -1,18 +1,17 @@
+#include "compress_reader.h"
+
 #include <string.h>
 #include <limits.h>
 
 #include "hlib/Bit.h"
-#include "hlib/New.h"
+#include "hlib/Allocator.h"
 #include "hlib/Filesystem.h"
+
 #include "settings.h"
 
 using namespace hlib;
 
 #if !defined(CDF_NO_COMPRESSION)
-    #define COMPR_BUFFER_SIZE (1024 * 2)
-
-    #include "zlib/zlib.h"
-
     void* zlibAlloc(void*, unsigned items, unsigned size) {
         return g_defaultAlloc.Malloc(items * size);
     }
@@ -24,193 +23,187 @@ using namespace hlib;
 
 namespace cml {
     #if !defined(CDF_NO_COMPRESSION)
-        class CZippedFile final : public IFile {
-            friend IFile* OpenZipped(const char* path, int modes, int compression, int& result);
+		CZippedFile::CZippedFile(IFile* fp, int compression, int& error) : m_fp(fp), m_compression(compression), m_zlibError(error) {}
+		
+		CZippedFile::~CZippedFile() {
+			this->Close();
+		}
 
-            IFile* m_fp             = NULL;
-            int m_compression       = 9;
-            z_stream m_stream       = {};
-            int& m_zlibError;
-            int m_modes             = 0;
-            bool m_finished         = false;
+		bool CZippedFile::Open(const char*, int modes) {
+			printf("OPENING LE ZLIB STREAM\n");
+			
+			m_modes = modes;
 
-            uint8_t m_inputBuffer[COMPR_BUFFER_SIZE];
+			bool reading = TestBitmask<int>(modes, EFileMode::Read);
+			bool writing = TestBitmask<int>(modes, EFileMode::Write);
 
-            public:
-                CZippedFile(IFile* fp, int compression, int& error) : m_fp(fp), m_compression(compression), m_zlibError(error) {}
+			if (reading == writing || m_fp == NULL) {
+				m_zlibError = Z_STREAM_ERROR;
+				return false;
+			}
 
-                bool Open(const char*, int modes) {
-                    m_modes = modes;
+			if (m_compression < 0) m_compression = 0;
+			if (m_compression > 9) m_compression = 9;
 
-                    bool reading = TestBitmask<int>(modes, EFileMode::Read);
-                    bool writing = TestBitmask<int>(modes, EFileMode::Write);
+			memset(&m_stream, 0, sizeof(m_stream));
+			m_stream.zalloc = zlibAlloc;
+			m_stream.zfree = zlibFree;
+			m_stream.opaque = NULL;
 
-                    if (reading == writing || m_fp == NULL) {
-                        m_zlibError = Z_STREAM_ERROR;
-                        return false;
-                    }
+			m_zlibError = reading ? inflateInit(&m_stream) : deflateInit(&m_stream, m_compression);
 
-                    if (m_compression < 0) m_compression = 0;
-                    if (m_compression > 9) m_compression = 9;
+			return (m_zlibError == Z_OK);
+		}
+		
+		void CZippedFile::Close() {
+			printf("CLOSING LE ZLIB STREAM\n");
+			
+			if (TestBitmask<int>(m_modes, EFileMode::Write) && !m_finished) {
+				uint8_t output[COMPR_BUFFER_SIZE];
 
-                    memset(&m_stream, 0, sizeof(m_stream));
-                    m_stream.zalloc = zlibAlloc;
-                    m_stream.zfree = zlibFree;
-                    m_stream.opaque = NULL;
+				int result;
+				do {
+					m_stream.next_in = NULL;
+					m_stream.avail_in = 0;
+					m_stream.next_out = output;
+					m_stream.avail_out = sizeof(output);
 
-                    m_zlibError = reading ? inflateInit(&m_stream) : deflateInit(&m_stream, m_compression);
+					result = deflate(&m_stream, Z_FINISH);
+					if (result != Z_OK && result != Z_STREAM_END) {
+						m_zlibError = result;
+						break;
+					}
 
-                    return (m_zlibError == Z_OK);
-                }
-                
-                void Close() {
-                    if (TestBitmask<int>(m_modes, EFileMode::Write) && !m_finished) {
-                        uint8_t output[COMPR_BUFFER_SIZE];
+					size_t produced = sizeof(output) - m_stream.avail_out;
 
-                        int result;
-                        do {
-                            m_stream.next_in = NULL;
-                            m_stream.avail_in = 0;
-                            m_stream.next_out = output;
-                            m_stream.avail_out = sizeof(output);
+					if (produced != 0 && m_fp->Write(output, produced) != produced) {
+						m_zlibError = Z_ERRNO;
+						break;
+					}
 
-                            result = deflate(&m_stream, Z_FINISH);
-                            if (result != Z_OK && result != Z_STREAM_END) {
-                                m_zlibError = result;
-                                break;
-                            }
+				} while (result != Z_STREAM_END);
 
-                            size_t produced = sizeof(output) - m_stream.avail_out;
+				m_finished = (result == Z_STREAM_END);
+			}
 
-                            if (produced != 0 && m_fp->Write(output, produced) != produced) {
-                                m_zlibError = Z_ERRNO;
-                                break;
-                            }
+			int endResult = TestBitmask<int>(m_modes, EFileMode::Read) ? inflateEnd(&m_stream) : deflateEnd(&m_stream);
 
-                        } while (result != Z_STREAM_END);
+			if (m_zlibError == Z_OK) {
+				m_zlibError = endResult;
+			}
 
-                        m_finished = (result == Z_STREAM_END);
-                    }
+			if (m_fp != NULL) {
+				FileClose(m_fp);
+				m_fp = NULL;
+			}
+		}
 
-                    int endResult = TestBitmask<int>(m_modes, EFileMode::Read) ? inflateEnd(&m_stream) : deflateEnd(&m_stream);
+		size_t CZippedFile::Write(void* data, size_t size) {
+			Bytef* input = (Bytef*)data;
+			size_t consumed = 0;
+			uint8_t output[COMPR_BUFFER_SIZE];
 
-                    if (m_zlibError == Z_OK) {
-                        m_zlibError = endResult;
-                    }
+			while (consumed < size) {
+				size_t remaining = size - consumed;
+				uInt chunk = remaining > UINT_MAX ? UINT_MAX : (uInt)remaining;
 
-                    if (m_fp != NULL) {
-                        FileClose(m_fp);
-                        m_fp = NULL;
-                    }
-                }
+				m_stream.next_in = input + consumed;
+				m_stream.avail_in = chunk;
 
-                size_t Write(void* data, size_t size) {
-                    Bytef* input = (Bytef*)data;
-                    size_t consumed = 0;
-                    uint8_t output[COMPR_BUFFER_SIZE];
+				while (m_stream.avail_in > 0) {
+					m_stream.next_out = output;
+					m_stream.avail_out = sizeof(output);
 
-                    while (consumed < size) {
-                        size_t remaining = size - consumed;
-                        uInt chunk = remaining > UINT_MAX ? UINT_MAX : (uInt)remaining;
+					m_zlibError = deflate(&m_stream, Z_NO_FLUSH);
+					if (m_zlibError != Z_OK) {
+						return consumed;
+					}
 
-                        m_stream.next_in = input + consumed;
-                        m_stream.avail_in = chunk;
+					size_t produced = sizeof(output) - m_stream.avail_out;
 
-                        while (m_stream.avail_in > 0) {
-                            m_stream.next_out = output;
-                            m_stream.avail_out = sizeof(output);
+					if (produced != 0 && m_fp->Write(output, produced) != produced) {
+						m_zlibError = Z_ERRNO;
+						return consumed;
+					}
+				}
 
-                            m_zlibError = deflate(&m_stream, Z_NO_FLUSH);
-                            if (m_zlibError != Z_OK) {
-                                return consumed;
-                            }
+				consumed += chunk;
+			}
 
-                            size_t produced = sizeof(output) - m_stream.avail_out;
+			return consumed;
+		}
+		
+		size_t CZippedFile::Read(void* data, size_t size) {
+			Bytef* output = (Bytef*)data;
+			size_t producedTotal = 0;
 
-                            if (produced != 0 && m_fp->Write(output, produced) != produced) {
-                                m_zlibError = Z_ERRNO;
-                                return consumed;
-                            }
-                        }
+			while (producedTotal < size && !m_finished) {
+				if (m_stream.avail_in == 0) {
+					size_t got = m_fp->Read(m_inputBuffer, sizeof(m_inputBuffer));
 
-                        consumed += chunk;
-                    }
+					if (got == 0) {
+						m_zlibError = Z_DATA_ERROR;
+						break;
+					}
 
-                    return consumed;
-                }
-                
-                size_t Read(void* data, size_t size) {
-                    Bytef* output = (Bytef*)data;
-                    size_t producedTotal = 0;
+					m_stream.next_in = m_inputBuffer;
+					m_stream.avail_in = (uInt)got;
+				}
 
-                    while (producedTotal < size && !m_finished) {
-                        if (m_stream.avail_in == 0) {
-                            size_t got = m_fp->Read(m_inputBuffer, sizeof(m_inputBuffer));
+				size_t remaining = size - producedTotal;
+				uInt outChunk = remaining > UINT_MAX ? UINT_MAX : (uInt)remaining;
 
-                            if (got == 0) {
-                                m_zlibError = Z_DATA_ERROR;
-                                break;
-                            }
+				m_stream.next_out = output + producedTotal;
+				m_stream.avail_out = outChunk;
 
-                            m_stream.next_in = m_inputBuffer;
-                            m_stream.avail_in = (uInt)got;
-                        }
+				m_zlibError = inflate(&m_stream, Z_NO_FLUSH);
 
-                        size_t remaining = size - producedTotal;
-                        uInt outChunk = remaining > UINT_MAX ? UINT_MAX : (uInt)remaining;
+				size_t produced = outChunk - m_stream.avail_out;
+				producedTotal += produced;
 
-                        m_stream.next_out = output + producedTotal;
-                        m_stream.avail_out = outChunk;
+				if (m_zlibError == Z_STREAM_END) {
+					m_finished = true;
+					break;
+				}
 
-                        m_zlibError = inflate(&m_stream, Z_NO_FLUSH);
+				if (m_zlibError != Z_OK && m_zlibError != Z_BUF_ERROR) {
+					break;
+				}
 
-                        size_t produced = outChunk - m_stream.avail_out;
-                        producedTotal += produced;
+				if (produced == 0 && m_stream.avail_in == 0) {
+					continue;
+				}
 
-                        if (m_zlibError == Z_STREAM_END) {
-                            m_finished = true;
-                            break;
-                        }
+				if (produced == 0 && m_zlibError == Z_BUF_ERROR) {
+					break;
+				}
+			}
 
-                        if (m_zlibError != Z_OK && m_zlibError != Z_BUF_ERROR) {
-                            break;
-                        }
+			return producedTotal;
+		}
 
-                        if (produced == 0 && m_stream.avail_in == 0) {
-                            continue;
-                        }
+		int CZippedFile::GetChar() const {
+			char ch;
+			return ((CZippedFile*)this)->Read(&ch, 1) == 1 ? ch : EOF;
+		}
 
-                        if (produced == 0 && m_zlibError == Z_BUF_ERROR) {
-                            break;
-                        }
-                    }
+		void CZippedFile::PutChar(int ch) {
+			char byte = ch;
+			this->Write(&byte, 1);
+		}
 
-                    return producedTotal;
-                }
+		void CZippedFile::SetPos(EFilePos, int64_t) {}
+		size_t CZippedFile::GetPos() const { return 0; }
+		void CZippedFile::Rewind() {}
+		SFileInfo CZippedFile::GetInfo() const { return {}; }
 
-                int GetChar() const {
-                    char ch;
-                    return ((CZippedFile*)this)->Read(&ch, 1) == 1 ? ch : EOF;
-                }
-
-                void PutChar(int ch) {
-                    char byte = ch;
-                    this->Write(&byte, 1);
-                }
-
-                void SetPos(EFilePos, int64_t) {}
-                size_t GetPos() const { return 0; }
-                void Rewind() {}
-                SFileInfo GetInfo() const { return {}; }
-        };
-
-        IFile* OpenZipped(const char* path, int modes, int compression, int& result) {
+        CZippedFile* OpenZipped(const char* path, int modes, int compression, int& result) {
             IFile* baseFp = g_fpFileOpen(path, modes);
             if (baseFp == NULL) {
                 return NULL;
             }
 
-            CZippedFile* fp = New<CZippedFile, cml_alloc_t, &g_defaultAlloc>(baseFp, compression, result);
+            CZippedFile* fp = g_defaultAlloc.New<CZippedFile>(baseFp, compression, result);
 
             if (fp == NULL) {
                 FileClose(baseFp);
@@ -221,12 +214,16 @@ namespace cml {
             if (!fp->Open(path, modes)) {
                 FileClose(baseFp);
                 fp->m_fp = NULL;
-                Delete<CZippedFile, cml_alloc_t, &g_defaultAlloc>(fp);
+                g_defaultAlloc.Delete<CZippedFile>(fp);
                 return NULL;
             }
 
             return fp;
         }
+        
+        void CloseZipped(CZippedFile* fp) {
+			g_defaultAlloc.Delete<CZippedFile>(fp);
+		}
     #endif
 
     #if defined(CDF_NO_COMPRESSION)

@@ -3,7 +3,7 @@
 #include <math.h>
 #include <string.h>
 
-#include "hlib/New.h"
+#include "hlib/Allocator.h"
 
 #include "src/object.h"
 #include "src/settings.h"
@@ -369,15 +369,15 @@ namespace cml {
 
         return EBinaryError::Ok;
     }
-
+	
     EBinaryError CBinaryObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
         if(info.data.type != (uint32_t)EObjectClass::Binary) { return EBinaryError::TypeMismatch; }
+        
+        printf("GOT BINARY: length %d\n", info.length);
 
-        m_aData.Reserve(info.length);
+        m_aData.SetArray(NULL, info.length);
 
         TryRead(m_aData.Data(), info.length);
-
-        m_aData.Shrink();
 
         return EBinaryError::Ok;
     }
@@ -889,27 +889,27 @@ namespace cml {
 
         switch(iClass) {
             case EObjectClass::Array:
-                pObj = hlib::New<CArrayObject, cml_alloc_t, &cml::g_defaultAlloc>();
+                pObj = g_defaultAlloc.New<CArrayObject>();
                 break;
 
             case EObjectClass::Binary:
-                pObj = hlib::New<CBinaryObject, cml_alloc_t, &cml::g_defaultAlloc>();
+                pObj = g_defaultAlloc.New<CBinaryObject>();
                 break;
 
             case EObjectClass::Float:
-                pObj = hlib::New<CFloatObject, cml_alloc_t, &cml::g_defaultAlloc>();
+                pObj = g_defaultAlloc.New<CFloatObject>();
                 break;
 
             case EObjectClass::Integer:
-                pObj = hlib::New<CIntObject, cml_alloc_t, &cml::g_defaultAlloc>();
+                pObj = g_defaultAlloc.New<CIntObject>();
                 break;
 
             case EObjectClass::Object:
-                pObj = hlib::New<CDictObject, cml_alloc_t, &cml::g_defaultAlloc>();
+                pObj = g_defaultAlloc.New<CDictObject>();
                 break;
 
             case EObjectClass::String:
-                pObj = hlib::New<CStringObject, cml_alloc_t, &cml::g_defaultAlloc>();
+                pObj = g_defaultAlloc.New<CStringObject>();
                 break;
 
             case EObjectClass::Nil:
@@ -928,7 +928,7 @@ namespace cml {
             return;
         }
 
-        hlib::Delete<IObject, cml_alloc_t, &cml::g_defaultAlloc>(pObj.GetPointer());
+        g_defaultAlloc.Delete<IObject>(pObj.GetPointer());
     }
 
     void PrintTabs(size_t iNum) {

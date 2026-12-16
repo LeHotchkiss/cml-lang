@@ -38,7 +38,7 @@ int main() {
 
     CBinaryParser parser2;
 
-    code2 = parser2.Parse("cdftest.cdf");
+    code2 = parser2.Parse("cdftest_out.cdf");
     printf("read code %d\n", code2);
 
     if(code2 != EBinaryError::Ok) {

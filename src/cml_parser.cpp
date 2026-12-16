@@ -701,8 +701,11 @@ namespace cml {
 
             pRet = CreateObject(EObjectClass::Binary);
             pRet.SetBinaryData((const uint8_t*)pBuffer, iFileLen);
-
         }
+        
+        if(pFile != NULL) {
+			FileClose(pFile);
+		}
         
         g_defaultAlloc.Free(pBuffer);
         return pRet;
@@ -853,7 +856,7 @@ namespace cml {
         array_t<string_t>& paths = isHeader ? m_aIncludePaths : m_aSearchPaths;
 
         if(paths.Length() == 0) {
-            IFile* fp = FileOpen(sourcePath, hlib::EFileMode::Read);
+            IFile* fp = cml::FileOpen(sourcePath, hlib::EFileMode::Read);
             if(fp != NULL) {
                 return fp;
             } else {

@@ -31,6 +31,8 @@ int main(int argc, char** argv) {
 
     while(1) {
         printf("> "); scanf("%s", sBuff);
+        
+        if(sBuff[0] == 'q') { break; }
 
         CPathAccess access = AccessObject(parser.Root(), sBuff);
 

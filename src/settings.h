@@ -16,7 +16,10 @@ namespace cml {
 
     /*
         A function for cml to use when opening files
-        Must cleanup and return NULL if failed
+        Must cleanup and return NULL if failed.
+        
+        Make sure that this callback allocates files using the same
+        allocator the library is set up to use.
     */
     typedef hlib::IFile* (*cml_openfile_t)(const char*, int);
     extern cml_openfile_t g_fpFileOpen;
@@ -100,6 +103,29 @@ namespace cml {
         WriteError,             // Something went wrong with writing data
         NumberTooBig,           // Number in the binary is bigger than the runtime
         CompressionError,       // Error with the zlib compression stuff
+    };
+    
+    enum class EObjectClass {
+        Nil,
+        Object,
+        Array,
+        Binary,
+        Integer,
+        Float,
+        String,
+
+        LAST        // obviously, this entry must remain the last one
+    };
+
+    enum class EPathError : uint32_t {
+        Ok,                     // OK
+
+        NotFound,               // Subobject does not exist
+        ObjIndex,               // Indexing an object
+        ArrayAccess,            // Accessing an array with '.'
+        BadIndex,               // NaN or float is used as index
+        BadSeparator,           // Something except '.' is used as a separator
+        BadPath
     };
 }
 

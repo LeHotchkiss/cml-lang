@@ -24,6 +24,8 @@ namespace cml {
     const char* StringError(ETextError);
     const char* StringError(EBinaryError);
     const char* StringError(EPathError);
+    
+    const char* ClassString(EObjectClass);
 
     /*
         Parse an entire CML file to the CObject tree
@@ -167,6 +169,9 @@ namespace cml {
         } version;
     };
 
+	/*
+		Read a CDF file
+	*/
     class CBinaryParser {
         SCDFHead m_header;
         

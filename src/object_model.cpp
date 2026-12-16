@@ -372,8 +372,6 @@ namespace cml {
 	
     EBinaryError CBinaryObject::Deserialize(IFile* pStream, const SObjectInfo& info) {
         if(info.data.type != (uint32_t)EObjectClass::Binary) { return EBinaryError::TypeMismatch; }
-        
-        printf("GOT BINARY: length %d\n", info.length);
 
         m_aData.SetArray(NULL, info.length);
 

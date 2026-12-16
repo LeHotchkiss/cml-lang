@@ -6,69 +6,7 @@
 
 #include "src/settings.h"
 
-namespace cml {
-    static const char* g_aErrorTexts[] = {
-        "Ok",
-
-        "Stray identifier",
-        "Stray number",
-        "Stray keyword",
-        "Stray string",
-        "Stray table",
-        "Stray array",
-        "Braces mismatch",
-
-        "Undefined file reference",
-        "A non-string value is marked as reference",
-        "Concat not in a table, or not from a table",
-        "Can`t find concat source",
-        "Can`t override value of different type",
-
-        "Not a number",
-        "Source file not found",
-        "Unexpected EOF",
-        "Source file version is incompatible",
-        "Bad version value",
-        "Undefined escape character",
-        "Undefined number type suffix",
-
-        "Stack overflow",
-        "Stack underflow",
-        "Referenced file size exceeds the limit"
-    };
-
-    static const char* g_aPathErrorTexts[] = {
-        "Ok",
-        "Entry not found",
-        "Indexing a table",
-        "Accessing an array with '.'",
-        "Bad array index",
-        "Bad name separator",
-        "Bad path syntax"
-    };
-
-    static const char* g_aClassNames[] = {
-        "NIL",
-        "Table",
-        "Array",
-        "Binary",
-        "Integer",
-        "Float",
-        "String"
-    };
-
-    const char* StringError(ETextError iType) {
-        return g_aErrorTexts[(size_t)iType];
-    }
-
-    const char* StringError(EPathError iType) {
-        return g_aPathErrorTexts[(size_t)iType];
-    }
-
-    const char* ClassString(EObjectClass iClass) {
-        return g_aClassNames[(size_t)iClass];
-    }
-
+namespace cml {	
     CTextParser::IncludeNode::IncludeNode(const char* path, hlib::IFile* fd, size_t line) {
         sPath = path;
         pFile = fd;
@@ -159,7 +97,7 @@ namespace cml {
 
         return iChar;
     }
-
+	
     ETextError CTextParser::ProcessName() {
         EKeyword iKW = this->IsKeyword(m_sLexemBuffer.Data());
 

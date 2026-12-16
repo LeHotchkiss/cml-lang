@@ -12,32 +12,7 @@
 
 #include "src/settings.h"
 
-namespace cml {
-    enum class EObjectClass {
-        Nil,
-        Object,
-        Array,
-        Binary,
-        Integer,
-        Float,
-        String,
-
-        LAST        // obviously, this entry must remain the last one
-    };
-
-    const char* ClassString(EObjectClass);
-
-    enum class EPathError : uint32_t {
-        Ok,                     // OK
-
-        NotFound,               // Subobject does not exist
-        ObjIndex,               // Indexing an object
-        ArrayAccess,            // Accessing an array with '.'
-        BadIndex,               // NaN or float is used as index
-        BadSeparator,           // Something except '.' is used as a separator
-        BadPath
-    };
-    
+namespace cml {    
     struct SObjectInfo {
         struct {
             uint64_t type;

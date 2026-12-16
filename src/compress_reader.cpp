@@ -29,9 +29,7 @@ namespace cml {
 			this->Close();
 		}
 
-		bool CZippedFile::Open(const char*, int modes) {
-			printf("OPENING LE ZLIB STREAM\n");
-			
+		bool CZippedFile::Open(const char*, int modes) {			
 			m_modes = modes;
 
 			bool reading = TestBitmask<int>(modes, EFileMode::Read);
@@ -55,9 +53,7 @@ namespace cml {
 			return (m_zlibError == Z_OK);
 		}
 		
-		void CZippedFile::Close() {
-			printf("CLOSING LE ZLIB STREAM\n");
-			
+		void CZippedFile::Close() {			
 			if (TestBitmask<int>(m_modes, EFileMode::Write) && !m_finished) {
 				uint8_t output[COMPR_BUFFER_SIZE];
 

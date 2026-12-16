@@ -16,3 +16,88 @@ namespace cml {
 		hlib::FileClose(&g_defaultAlloc, fp);
 	}
 }
+
+namespace cml {
+	static const char* g_aErrorTexts[] = {
+        "Ok",
+
+        "Stray identifier",
+        "Stray number",
+        "Stray keyword",
+        "Stray string",
+        "Stray table",
+        "Stray array",
+        "Braces mismatch",
+
+        "Undefined file reference",
+        "A non-string value is marked as reference",
+        "Concat not in a table, or not from a table",
+        "Can`t find concat source",
+        "Can`t override value of different type",
+
+        "Not a number",
+        "Source file not found",
+        "Unexpected EOF",
+        "Source file version is incompatible",
+        "Bad version value",
+        "Undefined escape character",
+        "Undefined number type suffix",
+
+        "Stack overflow",
+        "Stack underflow",
+        "Referenced file size exceeds the limit",
+        "Allocation failure"
+    };
+
+    static const char* g_aPathErrorTexts[] = {
+        "Ok",
+        "Entry not found",
+        "Indexing a table",
+        "Accessing a list with '.'",
+        "Bad list index",
+        "Bad name separator",
+        "Bad path syntax"
+    };
+
+    static const char* g_aClassNames[] = {
+        "NIL",
+        "Table",
+        "List",
+        "Binary",
+        "Integer",
+        "Float",
+        "String"
+    };
+    
+    static const char* g_aBinaryErrorNames[] = {
+        "Ok",
+
+        "Not a CDF file",
+        "File not found",
+        "Unexpected EOF",
+        "Incompatible file version",
+        "Allocation failure",
+        "Invalid name ID",
+        "Invalid type index",
+        "Types mismatch",
+        "Writing error",
+        "File`s number bit width is too big",
+        "Compression error"
+	};
+
+    const char* StringError(ETextError iType) {
+        return g_aErrorTexts[(size_t)iType];
+    }
+
+    const char* StringError(EPathError iType) {
+        return g_aPathErrorTexts[(size_t)iType];
+    }
+
+    const char* ClassString(EObjectClass iClass) {
+        return g_aClassNames[(size_t)iClass];
+    }
+    
+    const char* StringError(EBinaryError iClass) {
+		return g_aClassNames[(size_t)iClass];
+	}
+}

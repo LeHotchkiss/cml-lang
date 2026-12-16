@@ -2,6 +2,7 @@
 
 #include "hlib/Allocator.h"
 #include "hlib/Filesystem.h"
+#include "hlib/Util.h"
 
 #include "settings.h"
 #include "compress_reader.h"
@@ -20,7 +21,7 @@ namespace cml {
             m_root = NIL;
         }
     }
-
+    
     CObject CBinaryParser::Root() {
         return m_root;
     }
@@ -36,31 +37,30 @@ namespace cml {
         if(fp == NULL) {
             return EBinaryError::NoFile;
         }
+        
+        HlibDefer(fp,
+			CloseZipped(fp);
+        );
 
         if(zlib_code != 0) {
-            CloseZipped(fp);
             return EBinaryError::CompressionError;
         }
 
         size_t bytes = fp->Read(&m_header, sizeof(m_header));
         if(bytes != sizeof(m_header)) {
-            CloseZipped(fp);
             return EBinaryError::UnexpectedEOF;
         }
 
         if(m_header.formatNum != CDF_MAGIC_NUMBER) {
-            CloseZipped(fp);
             return EBinaryError::MagicNumberMismatch;
         }
 
         if(m_header.version.major != CDF_VERSION_MAJOR) {
-            CloseZipped(fp);
             return EBinaryError::VersionMismatch;
         }
 
         m_root = CreateObject(EObjectClass::Object);
         if(m_root == NIL) {
-            CloseZipped(fp);
             return EBinaryError::AllocFailure;
         }
 
@@ -69,17 +69,13 @@ namespace cml {
 
         EBinaryError code = ReadObjectHeader(fp, rootInfo, rootName);
         if(code != EBinaryError::Ok) {
-            CloseZipped(fp);
             return code;
         }
 
         code = m_root.Deserialize(fp, rootInfo);
         if(code != EBinaryError::Ok) {
-            CloseZipped(fp);
             return code;
         }
-
-        CloseZipped(fp);
 
         return EBinaryError::Ok;
     }
@@ -99,6 +95,10 @@ namespace cml {
         if(fp == NULL) {
             return EBinaryError::NoFile;
         }
+        
+		HlibDefer(fp, 
+			CloseZipped(fp);
+		);
 
         if(result != 0) {
             return EBinaryError::CompressionError;
@@ -111,18 +111,14 @@ namespace cml {
 
         size_t bytes = fp->Write(&header, sizeof(header));
         if(bytes != sizeof(header)) {
-            CloseZipped(fp);
             return EBinaryError::WriteError;
         }
         
         EBinaryError code = pObj.Serialize(fp, NULL);
 
         if(code != EBinaryError::Ok) {
-            CloseZipped(fp);
             return code;
         }
-
-        CloseZipped(fp);
 
         return EBinaryError::Ok;
     }

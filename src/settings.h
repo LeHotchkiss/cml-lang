@@ -37,6 +37,11 @@ namespace cml {
 }
 
 namespace cml {
+	hlib::IFile* FileOpen(const char*, int);
+	void FileClose(hlib::IFile*);
+}
+
+namespace cml {
     using string_t = hlib::CString<cml_alloc_t, &g_defaultAlloc>;
 
     template <typename value_t> 

@@ -21,6 +21,36 @@ base_target {
     out "test"
 }
 
+main {
+	concat "base_target"
+
+	depends [
+		"zlib"
+	]
+
+	includes [
+		"src" "include" "."
+		"hotchlib/include"
+	]
+
+	source [
+		"src/alloc.cpp"         "src/cdf_parser.cpp"
+		"src/cml_parser.cpp"    "src/compress_reader.cpp"
+		"src/object_model.cpp"  "src/misc.cpp"
+	]
+
+	lib [
+		"hotchlib"
+	]
+
+	link [
+		"libhotch.a"
+		"libz.a"
+	]
+
+	cc_args ["-std=c++17" "-fno-exceptions" "-fno-rtti"]
+}
+
 targets {
     zlib {
         concat "base_target"
@@ -50,89 +80,91 @@ targets {
         out "libz.a"
     }
 
-    main {
-        concat "base_target"
-
+    release_static {
+        concat "main"
+        
         depends_ex [
-            {
-                path "hotchlib/hotchlib.cml"
-                target "main"
-            }
+			{
+				path "hotchlib/default.cml"
+				target "release_static"
+			}
         ]
-
-        depends [
-            "zlib"
-        ]
-
+        
         class "static"
-
-        includes [
-            "src" "include" "."
-            "hotchlib/include"
-        ]
-
-        source [
-            "src/alloc.cpp"         "src/cdf_parser.cpp"
-            "src/cml_parser.cpp"    "src/compress_reader.cpp"
-            "src/object_model.cpp"  "src/misc.cpp"
-        ]
-
-        lib [
-            "hotchlib"
-        ]
-
-        link [
-            "libhotch.a"
-            "libz.a"
-        ]
-
-        cc_args ["-std=c++17" "-fno-exceptions"]
-
+        cc_args ["-O2"]
+        
         out "libcml.a"
     }
 
-    main_debug {
-        concat "targets.main"
-        cc_args ["-g3" "-fsanitize=address" "-fno-omit-frame-pointer"]
+    debug_static {
+		concat "main"
+		
+		depends_ex [
+			{
+				path "hotchlib/default.cml"
+				target "debug_static"
+			}
+        ]
+		
+		class "static"
+		
+		cc_args [
+			"-g3"
+			"-fsanitize=address"
+			"-fno-omit-frame-pointer"
+		]
+		
+		out "libcml.a"
     }
 
-    shared {
-        concat "base_target"
-
-        depends_ex [
-            {
-                path "hotchlib/hotchlib.cml"
-                target "shared"
-            }
+    release_shared {
+		concat "main"
+		
+		depends_ex [
+			{
+				path "hotchlib/default.cml"
+				target "release_shared"
+			}
         ]
-
-        depends [
-            "zlib"
+		
+		class "shared"
+		cc_args ["-O2"]
+		
+		out "libcml.so"
+    }
+    
+    debug_shared {
+		concat "main"
+		
+		depends_ex [
+			{
+				path "hotchlib/default.cml"
+				target "debug_shared"
+			}
         ]
-
-        class "shared"
-
-        includes [
-            "src" "include" "."
-            "hotchlib/include"
-        ]
-
-        source [
-            "src/alloc.cpp"         "src/cdf_parser.cpp"
-            "src/cml_parser.cpp"    "src/compress_reader.cpp"
-            "src/object_model.cpp"  "src/misc.cpp"
-        ]
-
-        cc_args [ "-O2" ]
-
-        out "libcml.so"
+		
+		class "shared"
+		
+		cc_args [
+			"-g3" 
+			"-fsanitize=address" 
+			"-fno-omit-frame-pointer"
+		]
+		
+		ld_args [
+			"-fsanitize=address"
+			"-fno-omit-frame-pointer"
+		]
+		
+		out "libcml.so"
     }
 
+	# CML Composer, CML->CDF and back conversion tool
     cmlc {
         concat "base_target"
 
         depends [
-            "main"
+            "release_static"
         ]
 
         class "exe"
@@ -153,44 +185,16 @@ targets {
         out "cmlc"
     }
 
-    test {
+    test_cml {
         concat "base_target"
 
         depends [
-            "main_debug"
+            "debug_static"
         ]
 
         class "exe"
 
-        source ["test.cpp"]
-
-        includes [
-            "." "include"
-            "hotchlib/include"
-        ]
-
-        lib [
-            "."
-            "hotchlib"
-        ]
-
-        link ["libcml.a" "libhotch.a" "libz.a"]
-
-        cc_args ["-g3"]
-
-        out "cmltest"
-    }
-
-    test_cdf {
-        concat "base_target"
-
-        depends [
-            "main_debug"
-        ]
-
-        class "exe"
-
-        source ["cdf_test.cpp"]
+        source ["tests/cml_test.cpp"]
 
         includes [
             "." "include"
@@ -207,6 +211,35 @@ targets {
         cc_args ["-g3" "-fsanitize=address" "-fno-omit-frame-pointer"]
         ld_args ["-fsanitize=address" "-fno-omit-frame-pointer"]
 
-        out "cdftest"
+        out "tests/cmltest"
+    }
+
+    test_cdf {
+        concat "base_target"
+
+        depends [
+            "debug_static"
+        ]
+
+        class "exe"
+
+        source ["tests/cdf_test.cpp"]
+
+        includes [
+            "." "include"
+            "hotchlib/include"
+        ]
+
+        lib [
+            "."
+            "hotchlib"
+        ]
+
+        link ["libcml.a" "libhotch.a" "libz.a"]
+
+        cc_args ["-g3" "-fsanitize=address" "-fno-omit-frame-pointer"]
+        ld_args ["-fsanitize=address" "-fno-omit-frame-pointer"]
+
+        out "tests/cdftest"
     }
 }

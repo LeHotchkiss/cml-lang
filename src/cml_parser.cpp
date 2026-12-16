@@ -85,7 +85,7 @@ namespace cml {
 
     CTextParser::IncludeNode::~IncludeNode() {
         if(pFile != NULL) {
-            hlib::FileClose(pFile);
+            FileClose(pFile);
             pFile = NULL;
         }
     }

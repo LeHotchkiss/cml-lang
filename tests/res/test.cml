@@ -1,0 +1,11 @@
+version 100
+
+include "res/cdf_test.cml"
+
+table {
+	hello "world"
+	
+	list [
+		1 2 3 "4" {bebebe "bababa"}
+	]
+}

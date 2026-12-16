@@ -3,13 +3,15 @@
 #include "hlib/New.h"
 #include "hlib/Filesystem.h"
 
+#include "settings.h"
+
 namespace cml {
     hlib::IFile* OpenZipped(const char* sPath, int modes, int compression, int& error);
     EBinaryError ReadObjectHeader(hlib::IFile* pStream, SObjectInfo& header, string_t& name);
 
     void CBinaryParser::Reset() {
         if(m_file != NULL) {
-            hlib::FileClose(m_file);
+            FileClose(m_file);
             m_file = NULL;
         }
 
@@ -32,7 +34,6 @@ namespace cml {
         IFile* fp = OpenZipped(sPath, EFileMode::Read, 0, zlib_code);
 
         if(fp == NULL) {
-            FileClose(fp);
             return EBinaryError::NoFile;
         }
 

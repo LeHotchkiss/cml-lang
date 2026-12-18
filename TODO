@@ -1,5 +1,10 @@
 [ ] Add 'purge' keyword for deleting inherited values
 [+] Redo the object model interface, separate reading data header and payload
-[ ] Make sure that StringError tables are in sync with enums
-[ ] Add conditional blocks and 'if/else/elif' keywords
-    [ ] Add env variables, with the ability to peek into the shell env
+[+] Make sure that StringError tables are in sync with enums
+[ ] Add <tags> support
+[ ] Improve concat target search, ponder the current stack frame too, make it include-local
+	If someone does [ scope { include "file" } ], the file`s concats get fucked by the 'scope'
+[ ] Improve CDF to allow separate header tree and data storage for UltraFast(tm) reading of huge files
+[ ] Re-add name pool optimization
+[ ] Improve allocator API, add some shit like SetAllocator() to make it useable, since
+	redefining a 'using' inside the submodule is stinky and makes me sick with git management

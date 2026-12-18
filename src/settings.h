@@ -45,16 +45,16 @@ namespace cml {
 }
 
 namespace cml {
-    using string_t = hlib::CString<cml_alloc_t, &g_defaultAlloc>;
+    using string_t = hlib::impl::CString<cml_alloc_t, &g_defaultAlloc>;
 
     template <typename value_t> 
-    using array_t = hlib::CArray<value_t, cml_alloc_t, &g_defaultAlloc>;
+    using array_t = hlib::impl::CArray<value_t, cml_alloc_t, &g_defaultAlloc>;
 
     template <typename key_t, typename value_t> 
-    using table_t = hlib::CBinTable<key_t, value_t, cml_alloc_t, &g_defaultAlloc>;
+    using table_t = hlib::impl::CBinTable<key_t, value_t, cml_alloc_t, &g_defaultAlloc>;
 
     template <typename value_t>
-    using stack_t = hlib::CStack<value_t, cml_alloc_t, &g_defaultAlloc>;
+    using stack_t = hlib::impl::CStack<value_t, cml_alloc_t, &g_defaultAlloc>;
 }
 
 namespace cml {
